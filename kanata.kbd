@@ -248,7 +248,14 @@
   
   ;; 'L' KEY: Tap for 'l', Hold for Right Alt
   ;; Extra tap keys a e: "la" and "le" start words after a pause.
-  l (t! charmod l ralt (y u i o p h n m , . / ' a e)
+  ;; Extra tap keys d s f t c v b r w g: the left-hand letters that follow
+  ;; "l" inside words (old, would, else, self, felt, welcome, solve, album,
+  ;; already, always, bulge). After a pause of 150ms or more before L, L
+  ;; waits as a tap-hold, and a D tapped while L was still down made L
+  ;; Right Alt: "would" sent Alt+D, which Windows answers with a beep and no
+  ;; text. Right Alt with one of these letters still works by holding L for
+  ;; the hold-timeout (200ms) before pressing the letter.
+  l (t! charmod l ralt (y u i o p h n m , . / ' a e d s f t c v b r w g)
      (or (input real a) (input real s) (input real d) (input real f) (input real j) (input real k) (input real ;)))
   
   ;; ';' KEY: Tap for ';', Hold for Right Windows/Meta
