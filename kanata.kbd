@@ -91,6 +91,13 @@
   ;; Would release modifier immediately when another key is pressed
   eager-tap-timeout 120
 
+  ;; True when the key Kanata sent last was a modifier, that is, when the
+  ;; previous home row key was decided as a hold. Used by charmod and
+  ;; a-special to tell stacking modifiers (J, then ; for Ctrl+Win) from a
+  ;; fast roll over the home row inside a word ("asdf").
+  after-mod (or (key-history lmet 1) (key-history lalt 1) (key-history lsft 1) (key-history lctl 1)
+                (key-history rmet 1) (key-history ralt 1) (key-history rsft 1) (key-history rctl 1))
+
   ;; SAME-HAND KEY LISTS FOR THE HOME ROW MODIFIERS
   ;; A home row key held together with a key of the SAME hand is almost
   ;; always just typing (a roll), so those keys force the tap. Only a key of
@@ -137,8 +144,17 @@
     ;; A for Ctrl+Win+A, not someone typing a word. Without this the second
     ;; modifier came within 150ms of the first and was typed as a letter,
     ;; so the chord only worked when done very slowly.
-    ((and (key-timing 1 less-than $key-timing-delay) (not $held))) $char break
-    
+    ;; But only when the key before this one came out as a modifier
+    ;; ($after-mod). A fast "asdf" also has another home row key physically
+    ;; down at every press, and with $held alone it skipped the guard: D then
+    ;; waited as a tap-hold, F was pressed and released under it, and the
+    ;; result was "asF" (capture of 2026-11-22). When the previous key came
+    ;; out as a letter this is a roll inside a word, so the guard applies
+    ;; again. A key pressed while an earlier home row key is still undecided
+    ;; waits in Kanata's queue and is looked at only once that key has become
+    ;; a letter or a modifier, so "the key before" is always already decided.
+    ((and (key-timing 1 less-than $key-timing-delay) (not (and $held $after-mod)))) $char break
+
     ;; NORMAL/SLOW TYPING: Use tap-hold behavior
     ;; - Tap (release within tap-timeout) → output character
     ;; - Hold (keep pressed for hold-timeout) → activate modifier
@@ -169,7 +185,7 @@
     ;; ENHANCED FAST TYPING CHECK: 4 keys within 200ms
     ;; More conservative than standard keys to prevent accidental activation
     ;; Previous key less than 200ms ago -> plain character (see charmod).
-    ((and (key-timing 1 less-than 200) (not $held))) $char break
+    ((and (key-timing 1 less-than 200) (not (and $held $after-mod)))) $char break
     
     ;; LONGER HOLD REQUIREMENT: 300ms instead of 200ms
     ;; Gives more safety margin against accidental Windows key activation
@@ -232,7 +248,14 @@
   
   ;; 'L' KEY: Tap for 'l', Hold for Right Alt
   ;; Extra tap keys a e: "la" and "le" start words after a pause.
-  l (t! charmod l ralt (y u i o p h n m , . / ' a e)
+  ;; Extra tap keys d s f t c v b r w g: the left-hand letters that follow
+  ;; "l" inside words (old, would, else, self, felt, welcome, solve, album,
+  ;; already, always, bulge). After a pause of 150ms or more before L, L
+  ;; waits as a tap-hold, and a D tapped while L was still down made L
+  ;; Right Alt: "would" sent Alt+D, which Windows answers with a beep and no
+  ;; text. Right Alt with one of these letters still works by holding L for
+  ;; the hold-timeout (200ms) before pressing the letter.
+  l (t! charmod l ralt (y u i o p h n m , . / ' a e d s f t c v b r w g)
      (or (input real a) (input real s) (input real d) (input real f) (input real j) (input real k) (input real ;)))
   
   ;; ';' KEY: Tap for ';', Hold for Right Windows/Meta
