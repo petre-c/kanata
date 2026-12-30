@@ -290,8 +290,13 @@
   ;; 2 ms before Space and the shortcut did not form. The price: with A or ;
   ;; held first, Space cannot become the fn layer. For Win+arrow, press Space
   ;; first or use the board's layer 2 arrows.
+  ;; Only when that A or ; already came out as a modifier ($after-mod): a word
+  ;; ending in "a" rolls into Space with A still down, and the switch then
+  ;; sent a plain Space at once, so Space + F + P typed right after the word
+  ;; became Ctrl+P (print) instead of Ctrl+Backspace (capture of 2026-12-30,
+  ;; "gamarjoba" then delete word).
   spfn (switch
-    ((or (input real a) (input real ;))) spc break
+    ((and (or (input real a) (input real ;)) $after-mod)) spc break
     () (tap-hold-release-keys $tap-time $hold-time spc (layer-toggle fn) (w e r t g h z x c v b , .)) break)
 
   ;; LEFT THUMB OF THE W-CORNE: Tap for space, Hold for Left Shift
